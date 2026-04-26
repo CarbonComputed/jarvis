@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://huggingface.co https://*.huggingface.co https://cdn-lfs.huggingface.co https://*.hf.co data: blob:;" />
+    <title>Jarvis</title>
+    <link rel="stylesheet" href="styles/hud.css" />
+  </head>
+  <body>
+    <div class="hud" id="hud">
+      <header class="titlebar" id="titlebar">
+        <div class="brand">
+          <div class="brand-orb" id="brand-orb"></div>
+          <span class="brand-name">Jarvis</span>
+        </div>
+        <div class="title-actions">
+          <button id="btn-listen" class="icon-btn" title="Toggle voice (always listening)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+          <button id="btn-settings" class="icon-btn" title="Settings">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <button id="btn-hide" class="icon-btn" title="Hide">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="voice-bar" id="voice-bar" hidden>
+        <div class="voice-status" id="voice-status">
+          <span class="voice-dot" id="voice-dot"></span>
+          <span id="voice-label">Listening for "jarvis…"</span>
+          <span class="voice-mode-badge" id="voice-mode-badge" title="Voice dispatch mode"></span>
+        </div>
+        <div class="voice-transcript" id="voice-transcript"></div>
+      </section>
+
+      <button class="agent-cli-banner" id="agent-cli-banner" hidden></button>
+
+      <main class="workspace-list" id="workspace-list">
+        <div class="empty" id="empty">Looking for Cursor workspaces…</div>
+      </main>
+
+      <section class="settings-panel" id="settings-panel" hidden>
+        <h3>Settings</h3>
+
+        <label class="row">
+          <span>Always on top</span>
+          <input type="checkbox" id="set-alwaysOnTop" />
+        </label>
+
+        <label class="row">
+          <span>Play sound on completion</span>
+          <input type="checkbox" id="set-playSound" />
+        </label>
+
+        <label class="row">
+          <span>Sound volume</span>
+          <input type="range" min="0" max="1" step="0.05" id="set-soundVolume" />
+        </label>
+
+        <label class="row">
+          <span>Window opacity</span>
+          <input type="range" min="0.4" max="1" step="0.02" id="set-opacity" />
+        </label>
+
+        <label class="row">
+          <span>Voice control (always listening)</span>
+          <input type="checkbox" id="set-voiceEnabled" />
+        </label>
+
+        <label class="row">
+          <span>Wake word</span>
+          <input type="text" id="set-voiceWakeWord" maxlength="20" />
+        </label>
+
+        <label class="row">
+          <span>Voice dispatch mode</span>
+          <select id="set-voiceDispatchMode">
+            <option value="ide">IDE chat (keystroke into Cursor)</option>
+            <option value="headless">Headless (cursor-agent CLI)</option>
+          </select>
+        </label>
+        <p class="hint" id="dispatch-hint">
+          IDE injects the prompt straight into Cursor's chat sidebar (Cmd+L → paste → Enter) so you can
+          watch + steer the agent live. Requires Accessibility permission for Jarvis. Headless runs the
+          prompt via <code>cursor-agent</code> in the background; HUD tracks activity but the agent's
+          reasoning isn't visible in the IDE chat panel. Override per command with "in chat" or
+          "in background".
+        </p>
+
+        <div class="row">
+          <span>Cursor hooks integration</span>
+          <button class="btn-text" id="btn-hooks">Install</button>
+        </div>
+        <p class="hint" id="hooks-hint">
+          When installed, Cursor will tell Jarvis the moment any agent completes — even when this app
+          isn't watching the file.
+        </p>
+
+        <div class="row">
+          <span>Toggle HUD</span>
+          <kbd>⌃ ⌥ J</kbd>
+        </div>
+
+        <div class="row right">
+          <button class="btn-text danger" id="btn-quit">Quit Jarvis</button>
+        </div>
+      </section>
+
+      <footer class="footer" id="footer">
+        <span id="footer-status">Ready</span>
+        <span class="grow"></span>
+        <span id="footer-count"></span>
+      </footer>
+    </div>
+
+    <template id="tmpl-card">
+      <article class="card" data-id="">
+        <div class="card-head">
+          <div class="card-title">
+            <span class="card-label"></span>
+            <span class="card-folder"></span>
+          </div>
+          <div class="card-status">
+            <span class="status-dot"></span>
+            <span class="status-text"></span>
+          </div>
+        </div>
+        <div class="card-meta">
+          <span class="meta-agents"></span>
+          <span class="meta-sep">·</span>
+          <span class="meta-last"></span>
+        </div>
+        <div class="card-summary"></div>
+        <div class="card-actions">
+          <button class="btn-pulse" hidden>Acknowledge</button>
+        </div>
+      </article>
+    </template>
+
+    <audio id="chime" preload="auto"></audio>
+    <script src="voice-assets/bundle.min.js"></script>
+    <script type="module" src="transformers-loader.mjs"></script>
+    <script src="renderer.js"></script>
+    <script src="voice.js"></script>
+  </body>
+</html>

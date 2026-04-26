@@ -1,0 +1,54 @@
+{
+  "name": "jarvis",
+  "version": "0.1.0",
+  "description": "Semi-transparent HUD for monitoring all your Cursor agents and workspaces, with sound alerts and always-on voice control.",
+  "main": "src/main/main.js",
+  "author": "carboncomputed",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "npm run prepare-assets && electron .",
+    "dev": "npm run prepare-assets && electron . --enable-logging",
+    "build": "npm run prepare-assets && electron-builder --mac",
+    "rebuild": "electron-rebuild",
+    "prepare-assets": "node scripts/copy-voice-assets.js && node scripts/make-tray-icon.js",
+    "postinstall": "node scripts/copy-voice-assets.js && node scripts/make-tray-icon.js"
+  },
+  "build": {
+    "appId": "com.carboncomputed.jarvis",
+    "productName": "Jarvis",
+    "asar": true,
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0",
+    "esbuild": "^0.28.0"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.2.0",
+    "@ricky0123/vad-web": "^0.0.30",
+    "chokidar": "^4.0.0",
+    "electron-store": "^10.0.0",
+    "onnxruntime-web": "^1.24.3"
+  }
+}
